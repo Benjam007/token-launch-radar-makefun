@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Token Launch Radar — pre-token protocols ranked by implied launch value</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<header class="masthead">
+  <div class="masthead-inner">
+    <div class="brand">
+      <div class="brand-mark" aria-hidden="true"><span></span><span></span><span></span></div>
+      <div>
+        <h1>Token Launch Radar</h1>
+        <p class="tagline">Every protocol that records no token, ranked by what a launch would be worth — and how to farm it.</p>
+      </div>
+    </div>
+    <div class="masthead-meta" id="mastheadMeta"></div>
+  </div>
+  <div class="stats" id="stats"></div>
+</header>
+
+<main>
+  <section class="panel" id="boardPanel">
+    <div class="panel-head">
+      <h2>The board <span class="panel-sub">pre-token protocols ranked by implied launch value</span></h2>
+      <div class="result-count" id="resultCount"></div>
+    </div>
+    <div class="controls">
+      <label class="ctl ctl-search">
+        <span>Search</span>
+        <input id="search" type="search" placeholder="Protocol, category or chain…" autocomplete="off">
+      </label>
+      <label class="ctl">
+        <span>Category</span>
+        <select id="categoryFilter"></select>
+      </label>
+      <label class="ctl">
+        <span>Chain</span>
+        <select id="chainFilter"></select>
+      </label>
+      <div class="ctl ctl-chips">
+        <span>Show</span>
+        <div class="chips" id="tierChips">
+          <button type="button" data-tier="all" class="chip is-on">All</button>
+          <button type="button" data-tier="watchlist" class="chip">Watchlist</button>
+          <button type="button" data-tier="Launch-grade" class="chip">Launch-grade</button>
+          <button type="button" data-tier="Established" class="chip">Established</button>
+          <button type="button" data-tier="Emerging" class="chip">Emerging</button>
+          <button type="button" data-tier="Early" class="chip">Early</button>
+        </div>
+      </div>
+    </div>
+    <div class="table-wrap">
+      <table class="board" id="boardTable">
+        <thead>
+          <tr>
+            <th data-sort="rank" class="num sortable">#</th>
+            <th data-sort="name" class="sortable">Protocol</th>
+            <th data-sort="category" class="sortable">Category</th>
+            <th>Chains</th>
+            <th data-sort="tvl_usd" class="num sortable">TVL</th>
+            <th data-sort="change_7d" class="num sortable">7d</th>
+            <th data-sort="age_days" class="num sortable">Age</th>
+            <th data-sort="implied_value_usd" class="num sortable">Implied value</th>
+            <th data-sort="readiness" class="sortable">Readiness</th>
+          </tr>
+        </thead>
+        <tbody id="boardBody"></tbody>
+      </table>
+    </div>
+    <p class="table-note">Click a row for the full detail view: value build-up, traded comparables and the farm plan. “Watchlist” marks the house’s 40-protocol floor; the radar ranks every earlier pre-token protocol beside them.</p>
+  </section>
+
+  <section class="panel detail" id="detailPanel" hidden>
+    <div class="panel-head">
+      <h2 id="detailTitle">Protocol detail</h2>
+      <button type="button" class="ghost-btn" id="detailClose">Back to board</button>
+    </div>
+    <div id="detailBody"></div>
+  </section>
+
+  <section class="charts-row">
+    <div class="panel chart-panel">
+      <div class="panel-head"><h2>Category multiples <span class="panel-sub">market-cap / TVL of traded tokens, measured in this snapshot</span></h2></div>
+      <div id="multChart"></div>
+    </div>
+    <div class="panel chart-panel">
+      <div class="panel-head"><h2>TVL vs implied value <span class="panel-sub">each dot a board protocol; rings mark the watchlist</span></h2></div>
+      <div id="scatter"></div>
+    </div>
+  </section>
+
+  <section class="panel" id="methodPanel">
+    <div class="panel-head"><h2>How the radar values a launch</h2></div>
+    <div class="method-grid">
+      <div class="method-copy">
+        <p class="formula">implied value = TVL × category multiple × growth adj. × age adj. × breadth adj.</p>
+        <p><strong>Category multiple.</strong> For each category, the median market-cap/TVL of protocols in this snapshot whose token already trades. Each comparable’s multiple is winsorised to [0.01, 3] so one outlier cannot dominate, then the median is shrunk toward the global median by sample size — (n × category median + 6 × global median) / (n + 6) — and clamped to [0.02, 2.5]. A category with no traded comparable takes the global median. The multiples are measured from the snapshot at run time, never hardcoded.</p>
+        <p><strong>Growth adj.</strong> 1 + 0.4 × clamp(7-day TVL change, −50%, +100%) / 100. A protocol gathering deposits this week is worth more at launch than one leaking them; unreported change counts as neutral.</p>
+        <p><strong>Age adj.</strong> 0.7 + 0.3 × (1 − e<sup>−age/540d</sup>). Time run without a token is evidence the deposit base survives without token incentives; the premium saturates near three years.</p>
+        <p><strong>Breadth adj.</strong> +3% per extra chain, up to +18%. A token launches into every chain the protocol already serves.</p>
+        <p><strong>Readiness (0–100)</strong> reads the same record differently: 40% deposit scale, 25% age, 20% recent growth, 15% chain breadth. It does not move the rank — implied value does — but it separates a large, seasoned protocol from a large, brand-new one.</p>
+        <p><strong>Who is ranked.</strong> Every protocol that records no token (no market cap, no CoinGecko id, no symbol) and is not a wrapped, staked, bridged or exchange product of a token that trades. Protocols whose token already trades are never ranked; they are the calibration set below.</p>
+      </div>
+      <div class="method-table-wrap">
+        <table class="mini-table" id="multTable">
+          <thead><tr><th>Category</th><th class="num">Multiple</th><th class="num">Median</th><th class="num">Comps</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <p class="table-note" id="multNote"></p>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" id="livePanel">
+    <div class="panel-head"><h2>Already trading <span class="panel-sub">the calibration set — kept apart from the ranked board</span></h2></div>
+    <div class="table-wrap">
+      <table class="board live" id="liveTable">
+        <thead><tr><th>Protocol</th><th>Category</th><th class="num">TVL</th><th class="num">Market cap</th><th class="num">Mcap / TVL</th><th class="num">7d</th></tr></thead>
+        <tbody id="liveBody"></tbody>
+      </table>
+    </div>
+    <p class="table-note">These tokens exist, so there is no launch to value: the market prices them already. Their multiples are what the model applies to the pre-token board above.</p>
+  </section>
+</main>
+
+<footer>
+  <p id="footerNote"></p>
+  <p>Implied value is this radar’s claim about what a launch would be worth if the record stayed as it is — not a prediction that a token will be issued. “Records no token” describes the DefiLlama record in the sealed snapshot, not proof that no token exists. Farm plans are research notes, not financial advice; every position can lose money.</p>
+</footer>
+
+<script src="../data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
